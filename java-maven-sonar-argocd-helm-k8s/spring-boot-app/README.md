@@ -1,62 +1,65 @@
-# Spring Boot based Java web application
- 
-This is a simple Sprint Boot based Java application that can be built using Maven. Sprint Boot dependencies are handled using the pom.xml 
-at the root directory of the repository.
+# Spring Boot-Based Java Web Application
 
-This is a MVC architecture based application where controller returns a page with title and message attributes to the view.
+This is a simple Spring Boot-based Java web application that can be built using Maven. Spring Boot dependencies are managed through the `pom.xml` file located in the root directory of the application.
 
-## Execute the application locally and access it using your browser
+This application follows the MVC (Model-View-Controller) architecture, where the controller returns a page containing title and message attributes to the view.
 
-Checkout the repo and move to the directory
+## Execute the Application Locally and Access It Using Your Browser
 
+Clone the repository and navigate to the application directory.
+
+```bash
+git clone https://github.com/hasinUllah565/enterprise-cicd-gitops-platform.git
+cd enterprise-cicd-gitops-platform/java-maven-sonar-argocd-helm-k8s/spring-boot-app
 ```
-git clone https://github.com/iam-veeramalla/Jenkins-Zero-To-Hero/java-maven-sonar-argocd-helm-k8s/sprint-boot-app
-cd java-maven-sonar-argocd-helm-k8s/sprint-boot-app
-```
 
-Execute the Maven targets to generate the artifacts
+Execute the Maven command to generate the application artifacts.
 
-```
+```bash
 mvn clean package
 ```
 
-The above maven target stroes the artifacts to the `target` directory. You can either execute the artifact on your local machine
-(or) run it as a Docker container.
+The above Maven command stores the generated artifacts in the `target` directory. You can either execute the generated JAR file on your local machine or run the application as a Docker container.
 
-** Note: To avoid issues with local setup, Java versions and other dependencies, I would recommend the docker way. **
+**Note:** To avoid issues related to local configurations, Java versions, and other dependencies, running the application using Docker is recommended.
 
+### Execute Locally (Java 11 Required) and Access the Application at http://localhost:8080
 
-### Execute locally (Java 11 needed) and access the application on http://localhost:8080
-
-```
+```bash
 java -jar target/spring-boot-web.jar
 ```
 
-### The Docker way
+### Run the Application Using Docker
 
-Build the Docker Image
+**Build the Docker image:**
 
-```
-docker build -t ultimate-cicd-pipeline:v1 .
-```
-
-```
-docker run -d -p 8010:8080 -t ultimate-cicd-pipeline:v1
+```bash
+docker build -t enterprise-cicd-java-app:v1 .
 ```
 
-Hurray !! Access the application on `http://<ip-address>:8010`
+**Run the Docker container:**
 
+```bash
+docker run -d -p 8010:8080 -t enterprise-cicd-java-app:v1
+```
+
+Hurray! Your application is now running. Access it using:
+
+`http://<ip-address>:8010`
 
 ## Next Steps
 
-### Configure a Sonar Server locally
+### Configure a SonarQube Server Locally
 
-```
-System Requirements
-Java 17+ (Oracle JDK, OpenJDK, or AdoptOpenJDK)
-Hardware Recommendations:
-   Minimum 2 GB RAM
-   2 CPU cores
+**System Requirements:**
+
+- Java 17 or later (Oracle JDK, OpenJDK, or AdoptOpenJDK).
+- Minimum 2 GB RAM.
+- 2 CPU cores.
+
+**Install and configure SonarQube:**
+
+```bash
 sudo apt update && sudo apt install unzip -y
 adduser sonarqube
 wget https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-10.4.1.88267.zip
@@ -67,6 +70,12 @@ cd /opt/sonarqube/bin/linux-x86-64
 ./sonar.sh start
 ```
 
-Hurray !! Now you can access the `SonarQube Server` on `http://<ip-address>:9000` 
+Hurray! Your SonarQube server is now running. Access it using:
 
+`http://<ip-address>:9000`
 
+---
+
+**Repository:** [Enterprise CI/CD & GitOps Platform](https://github.com/hasinUllah565/enterprise-cicd-gitops-platform)
+
+**Author:** Hasin Ullah
