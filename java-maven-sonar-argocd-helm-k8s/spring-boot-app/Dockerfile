@@ -4,14 +4,18 @@
 # Use a lightweight Java 17 runtime image
 FROM eclipse-temurin:17-jre-alpine
 
-# Define the application JAR file
-ARG artifact=target/spring-boot-web.jar
+USER root
 
-# Set the working directory inside the container
-WORKDIR /opt/app
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends docker.io git && \
+    rm -rf /var/lib/apt/lists/*
 
-# Copy the generated JAR into the container
-COPY ${artifact} app.jar
+# Create a Jenkins-compatible user
+RUN groupadd -g 1000 jenkins && \
+    useradd -m -u 1000 -g 1000 -s /bin/bash jenkins
 
-# Start the Spring Boot application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Allow Jenkins user to access Docker socket
+RUN groupadd -f -g 999 docker && \
+    usermod -aG docker jenkins
+
+USER jenkins
