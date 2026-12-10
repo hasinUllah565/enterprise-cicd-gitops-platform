@@ -2,73 +2,50 @@
 pipeline {
     agent {
         docker {
-            // Existing agent image with Java 17
             image 'abhishekf5/maven-abhishek-docker-agent:v1'
-
-            // Mount host Docker socket for Docker commands
             args '--user root -v /var/run/docker.sock:/var/run/docker.sock'
         }
     }
 
-    environment {
-        DOCKER_IMAGE = "hasinullah/enterprise-cicd-java-app:${BUILD_NUMBER}"
-        SONAR_URL = "http://YOUR-SONARQUBE-SERVER:9000"
-        GIT_REPO_NAME = "enterprise-cicd-gitops-platform"
-        GIT_USER_NAME = "hasinUllah565"
-    }
-
     stages {
-
         stage('Checkout') {
             steps {
-                checkout scm
-                sh 'echo "Source code checked out successfully"'
+                sh 'echo passed'
+                // git branch: 'main', url: 'https://github.com/hasinUllah565/enterprise-cicd-gitops-platform.git'
             }
         }
 
         stage('Build and Test') {
             steps {
-                sh '''
-                    java -version
-                    mvn -version
-
-                    cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
-                    mvn clean package
-                '''
+                sh 'ls -ltr'
+                // Build the project and create a JAR file
+                sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn clean package'
             }
         }
 
         stage('Static Code Analysis') {
+            environment {
+                SONAR_URL = 'http://192.168.18.15:9000'
+            }
             steps {
-                withCredentials([
-                    string(credentialsId: 'sonarqube', variable: 'SONAR_AUTH_TOKEN')
-                ]) {
-                    sh '''
-                        cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
-
-                        mvn sonar:sonar \
-                        -Dsonar.login=$SONAR_AUTH_TOKEN \
-                        -Dsonar.host.url=${SONAR_URL}
-                    '''
+                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_AUTH_TOKEN')]) {
+                    sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn sonar:sonar -Dsonar.login=$SONAR_AUTH_TOKEN -Dsonar.host.url=${SONAR_URL}'
                 }
             }
         }
 
         stage('Build and Push Docker Image') {
+            environment {
+                DOCKER_IMAGE = "hasinullah/enterprise-cicd-java-app:${BUILD_NUMBER}"
+                REGISTRY_CREDENTIALS = credentials('docker-cred')
+            }
             steps {
                 script {
-                    sh '''
-                        cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
-
-                        docker build -t ${DOCKER_IMAGE} .
-                    '''
+                    sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && docker build -t ${DOCKER_IMAGE} .'
 
                     def dockerImage = docker.image("${DOCKER_IMAGE}")
 
-                    docker.withRegistry(
-                        'https://index.docker.io/v1/',
-                        'docker-cred'
-                    ) {
+                    docker.withRegistry('https://index.docker.io/v1/', 'docker-cred') {
                         dockerImage.push()
                     }
                 }
@@ -76,30 +53,26 @@ pipeline {
         }
 
         stage('Update Deployment File') {
+            environment {
+                GIT_REPO_NAME = 'enterprise-cicd-gitops-platform'
+                GIT_USER_NAME = 'hasinUllah565'
+            }
             steps {
-                withCredentials([
-                    string(credentialsId: 'github', variable: 'GITHUB_TOKEN')
-                ]) {
+                withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
                     sh '''
+                        git config user.email "hassanullah9523@gmail.com"
                         git config user.name "Hasin Ullah"
-                        git config user.email "YOUR_GITHUB_EMAIL"
 
-                        sed -i "s/replaceImageTag/${BUILD_NUMBER}/g" \
-                        java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+                        BUILD_NUMBER=${BUILD_NUMBER}
+
+                        sed -i "s/replaceImageTag/${BUILD_NUMBER}/g" java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
 
                         git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
 
-                        if ! git diff --cached --quiet; then
-                            git commit -m "Update deployment image to version ${BUILD_NUMBER}"
-                        else
-                            echo "No deployment changes to commit"
-                        fi
+                        git commit -m "Update deployment image to version ${BUILD_NUMBER}"
 
-                        git remote set-url origin \
-                        https://github.com/${GIT_USER_NAME}/${GIT_REPO_NAME}.git
-
-                        git -c http.extraheader="AUTHORIZATION: basic $(printf '%s' "x-access-token:${GITHUB_TOKEN}" | base64 -w 0)" \
-                        push origin HEAD:main
+                        AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w 0)
+                        git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
                     '''
                 }
             }
