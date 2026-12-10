@@ -18,6 +18,7 @@ pipeline {
         stage('Build and Test') {
             steps {
                 sh 'ls -ltr'
+
                 // Build the project and create a JAR file
                 sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn clean package'
             }
@@ -32,9 +33,16 @@ pipeline {
                     sh '''
                         cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
 
+                        if [ -z "$SONAR_AUTH_TOKEN" ]; then
+                            echo "ERROR: SonarQube token was not injected."
+                            exit 1
+                        fi
+
+                        echo "SonarQube token successfully injected."
+
                         mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.3.0.6276:sonar \
-                            -Dsonar.host.url=${SONAR_URL} \
-                            -Dsonar.token=${SONAR_AUTH_TOKEN}
+                            -Dsonar.host.url="${SONAR_URL}" \
+                            -Dsonar.login="${SONAR_AUTH_TOKEN}"
                     '''
                 }
             }
@@ -43,7 +51,6 @@ pipeline {
         stage('Build and Push Docker Image') {
             environment {
                 DOCKER_IMAGE = "hasinullah/enterprise-cicd-java-app:${BUILD_NUMBER}"
-                REGISTRY_CREDENTIALS = credentials('docker-cred')
             }
             steps {
                 script {
@@ -59,26 +66,28 @@ pipeline {
         }
 
         stage('Update Deployment File') {
-            environment {
-                GIT_REPO_NAME = 'enterprise-cicd-gitops-platform'
-                GIT_USER_NAME = 'hasinUllah565'
-            }
             steps {
                 withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) {
                     sh '''
                         git config user.email "hassanullah9523@gmail.com"
                         git config user.name "Hasin Ullah"
 
-                        BUILD_NUMBER=${BUILD_NUMBER}
-
-                        sed -i "s/replaceImageTag/${BUILD_NUMBER}/g" java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
+                        # Update the image tag, whether it is a placeholder or an older build number.
+                        sed -i -E \
+                            "s|(image: hasinullah/enterprise-cicd-java-app:).*|\\1${BUILD_NUMBER}|" \
+                            java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
 
                         git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
 
-                        git commit -m "Update deployment image to version ${BUILD_NUMBER}"
+                        if git diff --cached --quiet; then
+                            echo "No deployment changes to commit."
+                        else
+                            git commit -m "Update deployment image to version ${BUILD_NUMBER}"
 
-                        AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w 0)
-                        git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
+                            AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w 0)
+
+                            git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
+                        fi
                     '''
                 }
             }
