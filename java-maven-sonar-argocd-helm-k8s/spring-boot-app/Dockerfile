@@ -1,21 +1,15 @@
-# You can change this base image to anything else
-# But make sure to use the correct version of Java
 
-# Use a lightweight Java 17 runtime image
+# Use Java 17 JRE Alpine image
 FROM eclipse-temurin:17-jre-alpine
 
-USER root
+# Application JAR path
+ARG artifact=target/spring-boot-web.jar
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends docker.io git && \
-    rm -rf /var/lib/apt/lists/*
+# Set working directory
+WORKDIR /opt/app
 
-# Create a Jenkins-compatible user
-RUN groupadd -g 1000 jenkins && \
-    useradd -m -u 1000 -g 1000 -s /bin/bash jenkins
+# Copy the JAR into the container
+COPY ${artifact} app.jar
 
-# Allow Jenkins user to access Docker socket
-RUN groupadd -f -g 999 docker && \
-    usermod -aG docker jenkins
-
-USER jenkins
+# Start the Spring Boot application
+ENTRYPOINT ["java", "-jar", "app.jar"]
