@@ -10,17 +10,21 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                sh 'echo passed'
-                // git branch: 'main', url: 'https://github.com/hasinUllah565/enterprise-cicd-gitops-platform.git'
+                // Clone the GitHub repository
+                git branch: 'main',
+                    url: 'https://github.com/hasinUllah565/enterprise-cicd-gitops-platform.git'
+
+                sh 'echo Git checkout successful'
+                sh 'pwd && ls -la'
             }
         }
 
         stage('Build and Test') {
             steps {
-                sh 'ls -ltr'
-
-                // Build the project and create a JAR file
-                sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn clean package'
+                sh '''
+                    cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
+                    mvn clean package
+                '''
             }
         }
 
@@ -54,7 +58,10 @@ pipeline {
             }
             steps {
                 script {
-                    sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && docker build -t ${DOCKER_IMAGE} .'
+                    sh '''
+                        cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
+                        docker build -t "${DOCKER_IMAGE}" .
+                    '''
 
                     def dockerImage = docker.image("${DOCKER_IMAGE}")
 
@@ -72,7 +79,7 @@ pipeline {
                         git config user.email "hassanullah9523@gmail.com"
                         git config user.name "Hasin Ullah"
 
-                        # Update the image tag, whether it is a placeholder or an older build number.
+                        # Update the image tag in the Kubernetes deployment
                         sed -i -E \
                             "s|(image: hasinullah/enterprise-cicd-java-app:).*|\\1${BUILD_NUMBER}|" \
                             java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
