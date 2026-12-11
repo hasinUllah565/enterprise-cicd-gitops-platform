@@ -1,4 +1,3 @@
-
 pipeline {
     agent {
         docker {
@@ -71,44 +70,5 @@ pipeline {
                 }
             }
         }
-
-        stage('Update Deployment File') {
-            steps {
-                // Make sure this workspace contains the Git repository.
-                git branch: 'main',
-                    url: 'https://github.com/hasinUllah565/enterprise-cicd-gitops-platform.git'
-        
-                withCredentials([string(
-                    credentialsId: 'github',
-                    variable: 'GITHUB_TOKEN'
-                )]) {
-                    sh '''
-                        // Verify Git repository
-                        pwd
-                        git rev-parse --show-toplevel
-        
-                        // Configure Git identity
-                        git config user.email "hassanullah9523@gmail.com"
-                        git config user.name "Hasin Ullah"
-        
-                        // Update Kubernetes deployment image tag
-                        sed -i -E \
-                            "s|(image: hasinullah/enterprise-cicd-java-app:).*|\\1${BUILD_NUMBER}|" \
-                            java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
-        
-                        // Stage deployment changes
-                        git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml
-        
-                        if git diff --cached --quiet; then
-                            echo "No deployment changes to commit."
-                        else
-                            git commit -m "Update deployment image to version ${BUILD_NUMBER}"
-        
-                            AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w 0)
-        
-                            git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
-                        fi
-                    '''
-                }
-            }
-        }
+    }
+}
